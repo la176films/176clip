@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>176clip — AI Creator Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0c10;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px;border-bottom:1px solid #252530;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:30px;font-weight:900;letter-spacing:-2px}
+span{color:#a78bfa}
+main{max-width:950px;margin:auto;padding:20px}
+.hero{text-align:center;padding:35px 0}
+h1{font-size:42px;letter-spacing:-2px;margin:12px 0}
+p{color:#a1a1b5;line-height:1.6}
+.panel{background:#15151e;border:1px solid #292936;border-radius:18px;padding:20px;margin-bottom:20px}
+button{background:#7c3aed;color:white;border:0;border-radius:10px;padding:14px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.4}
+.full{width:100%;margin-top:12px}
+.tabs{display:flex;gap:8px;margin-bottom:18px}
+.tabs button{flex:1;background:#252532}
+.tabs button.active{background:#7c3aed}
+input,select{width:100%;background:#0b0c10;color:white;border:1px solid #393949;border-radius:8px;padding:13px;margin:8px 0}
+input[type=checkbox]{width:auto;accent-color:#8b5cf6}
+input[type=range]{accent-color:#8b5cf6;padding:0}
+label{display:block;margin:12px 0}
+video{width:100%;max-height:420px;background:black;border-radius:12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.feature{background:#15151e;padding:20px;border-radius:12px;border:1px solid #292936}
+small{color:#9999ac}
+footer{text-align:center;padding:25px;color:#777}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">176<span>clip</span></div>
+<small>CREATOR STUDIO</small>
+</header>
+<main>
+<section class="hero">
+<small>AI VIDEO CLIPPING PLATFORM</small>
+<h1>Crea más.<br><span>Edita menos.</span></h1>
+<p>Transforma tus vídeos y directos en contenido vertical para redes sociales.</p>
+</section>
+
+<section class="panel">
+<h2>Nuevo proyecto</h2>
+<div class="tabs">
+<button class="active" onclick="tab('file',this)">Archivo</button>
+<button onclick="tab('link',this)">Enlace</button>
+<button onclick="tab('live',this)">Directo</button>
+</div>
+
+<div id="file">
+<label>Selecciona tu vídeo original</label>
+<input type="file" id="upload" accept="video/*">
+<small>MP4, MOV y formatos compatibles con tu navegador.</small>
+</div>
+
+<div id="link" hidden>
+<input type="url" placeholder="Enlace del vídeo autorizado">
+<p>Importación por enlace pendiente de integración.</p>
+</div>
+
+<div id="live" hidden>
+<input type="url" placeholder="Enlace del directo">
+<p>Captura en tiempo real pendiente de conexión con el servidor audiovisual.</p>
+</div>
+</section>
+
+<section class="panel" id="editor" hidden>
+<h2>Editor de vídeo</h2>
+<video id="video" controls playsinline></video>
+<label>Inicio del clip (segundos)</label>
+<input type="number" id="start" min="0" value="0" step="0.1">
+<label>Final del clip (segundos)</label>
+<input type="number" id="end" min="0" value="30" step="0.1">
+<button class="full" onclick="preview()">Previsualizar fragmento</button>
+<button class="full" onclick="saveClip()">Guardar selección</button>
+<p id="status"></p>
+</section>
+
+<section class="panel">
+<h2>Piloto automático</h2>
+<label>Puntuación mínima: <span id="score">75</span>/100</label>
+<input type="range" min="50" max="100" value="75" oninput="document.getElementById('score').textContent=this.value">
+<label>Duración del clip</label>
+<select>
+<option>Automática</option>
+<option>15 segundos</option>
+<option>30 segundos</option>
+<option>60 segundos</option>
+</select>
+<label><input type="checkbox" checked> Subtítulos dinámicos</label>
+<label><input type="checkbox" checked> Seguimiento facial</label>
+<label><input type="checkbox" checked> YouTube Shorts</label>
+<label><input type="checkbox" checked> Instagram Reels</label>
+<label><input type="checkbox" checked> Notificaciones</label>
+<small>Preferencias de automatización. Motor IA y publicación pendientes de integración.</small>
+</section>
+
+<section class="panel">
+<h2>Biblioteca de clips</h2>
+<div id="library">
+<p>Todavía no tienes fragmentos guardados.</p>
+</div>
+</section>
+
+<div class="grid">
+<div class="feature">Clipping IA<br><small>Próximamente</small></div>
+<div class="feature">Directos 24/7<br><small>Próximamente</small></div>
+<div class="feature">Formato 9:16<br><small>Próximamente</small></div>
+<div class="feature">Auto publicación<br><small>Próximamente</small></div>
+</div>
+</main>
+
+<footer>176clip © 2026 — Creator Studio</footer>
+
+<script>
+const video=document.getElementById('video');
+const upload=document.getElementById('upload');
+let source=null;
+let stopAt=null;
+let count=0;
+
+function tab(id,button){
+['file','link','live'].forEach(x=>{
+document.getElementById(x).hidden=x!==id;
+});
+document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+button.classList.add('active');
+}
+
+upload.onchange=()=>{
+if(!upload.files.length)return;
+video.pause();
+stopAt=null;
+if(source)URL.revokeObjectURL(source);
+source=URL.createObjectURL(upload.files[0]);
+video.src=source;
+document.getElementById('editor').hidden=false;
+document.getElementById('status').textContent='';
+};
+
+video.onloadedmetadata=()=>{
+document.getElementById('start').value=0;
+document.getElementById('end').value=Math.min(30,video.duration);
+};
+
+function range(){
+const a=Number(document.getElementById('start').value);
+const b=Number(document.getElementById('end').value);
+if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<=a||b>video.duration){
+document.getElementById('status').textContent='Selecciona un intervalo válido.';
+return null;
+}
+return [a,b];
+}
+
+function preview(){
+const r=range();
+if(!r)return;
+stopAt=r[1];
+video.currentTime=r[0];
+video.play().catch(()=>{
+document.getElementById('status').textContent='Pulsa reproducir en el vídeo.';
+});
+}
+
+video.ontimeupdate=()=>{
+if(stopAt!==null&&video.currentTime>=stopAt){
+video.pause();
+stopAt=null;
+}
+};
+
+function saveClip(){
+const r=range();
+if(!r)return;
+const library=document.getElementById('library');
+if(count===0)library.innerHTML='';
+count++;
+const item=document.createElement('p');
+item.textContent='Clip '+count+' — '+r[0]+'s a '+r[1]+'s | Duración: '+(r[1]-r[0]).toFixed(1)+'s';
+library.appendChild(item);
+document.getElementById('status').textContent='Selección guardada durante esta sesión. Exportación pendiente.';
+}
+</script>
+</body>
+</html>
